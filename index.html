@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>GS Academy — Learn anything. Share everything.</title>
+    <meta
+      name="description"
+      content="Discover 2,000 courses across 14 course types — video, live cohorts, bootcamps, workshops, audio, interactive labs, degrees and more — and share any course to WhatsApp or your favourite social network in one tap."
+    />
+    <meta name="theme-color" content="#f3f2ee" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="GS Academy" />
+    <meta property="og:title" content="GS Academy — Learn anything. Share everything." />
+    <meta
+      property="og:description"
+      content="Every course type in one place. Share any course to WhatsApp and social media with a simple form."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="brand/gs-logo.svg" />
+    <link rel="apple-touch-icon" href="brand/gs-logo.svg" />
+    <link
+      rel="manifest"
+      href="data:application/manifest+json,%7B%22name%22%3A%22GS%20Academy%22%2C%22short_name%22%3A%22GS%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22orientation%22%3A%22portrait%22%2C%22background_color%22%3A%22%23f3f2ee%22%2C%22theme_color%22%3A%22%234c5bff%22%7D"
+    />
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('skillora.v1');
+          var saved = raw ? JSON.parse(raw).theme : null;
+          var theme =
+            saved === 'dark' || saved === 'light'
+              ? saved
+              : window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light';
+          if (theme === 'dark') document.documentElement.classList.add('dark');
+          window.__SKILLORA_THEME__ = theme;
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -11,7 +11,7 @@ Save the script below as `build.cmd` in your working folder and run it to clone 
 setlocal
 
 echo [1/4] Cloning repository...
-git clone [https://github.com/vishnupranu/gsskills.git](https://github.com/vishnupranu/gsskills.git)
+git clone https://github.com/vishnupranu/gsskills.git
 cd gsskills || exit /b 1
 
 echo [2/4] Extracting archive...
@@ -29,3 +29,33 @@ if exist "package.json" (
 
 echo Done.
 pause
+```
+
+## Manual Steps (Git Bash / MINGW64)
+
+Clone the repository:
+
+```bash
+git clone https://github.com/vishnupranu/gsskills.git
+cd gsskills
+```
+
+Extract the project archive:
+
+```bash
+unzip "responsive-course-platform-development (2).zip" -d ./project
+cd project
+```
+
+Install dependencies and build:
+
+```bash
+npm install
+npm run build
+```
+
+Run locally (development mode):
+
+```bash
+npm run dev
+```
