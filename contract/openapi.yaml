@@ -1,0 +1,456 @@
+openapi: 3.0.3
+info:
+  title: gsskills-api
+  version: 1.0.0
+  description: |
+    Multi-tenant foundation API for the GS Academy platform (Milestone 1).
+    Implemented in Encore.ts with PostgreSQL. Every org-scoped endpoint is
+    filtered by the caller's active organization (tenant isolation) at the
+    service layer.
+servers:
+  - url: http://localhost:4000
+    description: Local Encore backend (default port)
+  - url: https://api.gsskills.example.com
+    description: Production
+security:
+  - bearerAuth: []
+tags:
+  - name: auth
+    description: Authentication and sessions
+  - name: orgs
+    description: Organizations (tenants)
+  - name: members
+    description: Organization membership
+  - name: rbac
+    description: Roles, permissions and access checks
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      format: token
+      description: Session token returned by /auth.signup or /auth.signin
+  schemas:
+    Tenant:
+      type: object
+      properties:
+        orgId: { type: string, format: uuid }
+        name: { type: string }
+        slug: { type: string }
+        plan: { type: string, enum: [free, starter, growth, enterprise] }
+        status: { type: string, enum: [active, suspended, closed] }
+        ownerId: { type: string, format: uuid, nullable: true }
+        createdAt: { type: string, format: date-time }
+    Session:
+      type: object
+      properties:
+        token: { type: string }
+        userId: { type: string, format: uuid }
+        email: { type: string }
+        expiresAt: { type: string, format: date-time }
+    TenantContext:
+      type: object
+      properties:
+        orgId: { type: string, format: uuid, nullable: true }
+        userId: { type: string, format: uuid }
+    OrgSummary:
+      type: object
+      properties:
+        orgId: { type: string, format: uuid }
+        orgSlug: { type: string }
+        roleKey: { type: string }
+    MeResponse:
+      type: object
+      properties:
+        userId: { type: string, format: uuid }
+        email: { type: string }
+        fullName: { type: string }
+        systemRole: { type: string }
+        tenantContext: { $ref: '#/components/schemas/TenantContext' }
+        orgs:
+          type: array
+          items: { $ref: '#/components/schemas/OrgSummary' }
+    Membership:
+      type: object
+      properties:
+        userId: { type: string, format: uuid }
+        email: { type: string }
+        fullName: { type: string }
+        role: { type: string }
+        status: { type: string, enum: [active, invited, left, removed] }
+        invitedAt: { type: string, format: date-time, nullable: true }
+        joinedAt: { type: string, format: date-time, nullable: true }
+    Role:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        key: { type: string }
+        name: { type: string }
+        description: { type: string, nullable: true }
+        builtin: { type: boolean }
+        permissionKeys:
+          type: array
+          items: { type: string }
+    Permission:
+      type: object
+      properties:
+        key: { type: string }
+        resource: { type: string }
+        action: { type: string }
+        description: { type: string }
+    ApiError:
+      type: object
+      properties:
+        message: { type: string }
+        code: { type: string }
+  parameters:
+    OrgIdQuery:
+      name: orgId
+      in: query
+      required: true
+      schema: { type: string, format: uuid }
+    ResourceQuery:
+      name: resource
+      in: query
+      required: true
+      schema: { type: string }
+    ActionQuery:
+      name: action
+      in: query
+      required: true
+      schema: { type: string }
+paths:
+  /auth.signup:
+    post:
+      tags: [auth]
+      summary: Register a new user and create a session
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, fullName]
+              properties:
+                email: { type: string }
+                password: { type: string, minLength: 8 }
+                fullName: { type: string }
+      responses:
+        '200':
+          description: Session created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /auth.signin:
+    post:
+      tags: [auth]
+      summary: Sign in with email and password, returns a session token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        '200':
+          description: Session created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        '401': { $ref: '#/components/responses/Error' }
+  /auth.signout:
+    post:
+      tags: [auth]
+      summary: Revoke the caller's session token
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Session revoked
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+  /auth.me:
+    get:
+      tags: [auth]
+      summary: Authenticated user profile, tenant context and org memberships
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: User profile
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MeResponse' }
+        '401': { $ref: '#/components/responses/Error' }
+
+  /orgs.create:
+    post:
+      tags: [orgs]
+      summary: Create a new organization; caller becomes its owner
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, slug]
+              properties:
+                name: { type: string }
+                slug: { type: string, pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$' }
+      responses:
+        '200':
+          description: Organization created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Tenant' }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /orgs.get:
+    get:
+      tags: [orgs]
+      summary: Get an organization (caller must have access to it)
+      parameters: [{ $ref: '#/components/parameters/OrgIdQuery' }]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Organization
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Tenant' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /orgs.list:
+    get:
+      tags: [orgs]
+      summary: Organizations the caller is a member of
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Organization list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  orgs:
+                    type: array
+                    items: { $ref: '#/components/schemas/Tenant' }
+                  activeOrgId: { type: string, format: uuid, nullable: true }
+        '401': { $ref: '#/components/responses/Error' }
+  /orgs.current:
+    get:
+      tags: [orgs]
+      summary: Caller's active organization and membership
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Current organization
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  org: { $ref: '#/components/schemas/Tenant', nullable: true }
+                  membership: { $ref: '#/components/schemas/Membership', nullable: true }
+        '401': { $ref: '#/components/responses/Error' }
+  /members.list:
+    get:
+      tags: [members]
+      summary: Members of an organization
+      parameters: [{ $ref: '#/components/parameters/OrgIdQuery' }]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Members
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  members:
+                    type: array
+                    items: { $ref: '#/components/schemas/Membership' }
+        '403': { $ref: '#/components/responses/Error' }
+  /members.invite:
+    post:
+      tags: [members]
+      summary: Invite a user to an organization (status: invited)
+      parameters: [{ $ref: '#/components/parameters/OrgIdQuery' }]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, roleKey]
+              properties:
+                email: { type: string }
+                roleKey: { type: string }
+      responses:
+        '200':
+          description: Membership created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Membership' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /members.accept:
+    post:
+      tags: [members]
+      summary: Accept a pending invitation (caller must be the invited user)
+      parameters: [{ $ref: '#/components/parameters/OrgIdQuery' }]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Invitation accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /members.remove:
+    delete:
+      tags: [members]
+      summary: Remove a member (owners can remove owners; cannot remove self)
+      parameters:
+        - { $ref: '#/components/parameters/OrgIdQuery' }
+        - name: userId
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Member removed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /rbac.permissions:
+    get:
+      tags: [rbac]
+      summary: All system permissions
+      security: []
+      responses:
+        '200':
+          description: Permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  permissions:
+                    type: array
+                    items: { $ref: '#/components/schemas/Permission' }
+  /rbac.roles:
+    get:
+      tags: [rbac]
+      summary: Roles visible to an org (builtin system roles + org roles)
+      parameters: [{ $ref: '#/components/parameters/OrgIdQuery' }]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Roles
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  roles:
+                    type: array
+                    items: { $ref: '#/components/schemas/Role' }
+        '403': { $ref: '#/components/responses/Error' }
+  /rbac.roles.create:
+    post:
+      tags: [rbac]
+      summary: Create a custom role in an organization
+      parameters: [{ $ref: '#/components/parameters/OrgIdQuery' }]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, key, permissionKeys]
+              properties:
+                name: { type: string }
+                key: { type: string, pattern: '^[a-z][a-z0-9_]*$' }
+                permissionKeys:
+                  type: array
+                  items: { type: string }
+      responses:
+        '200':
+          description: Role created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Role' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /rbac.check:
+    get:
+      tags: [rbac]
+      summary: Check whether the caller is allowed (resource:action) in an org
+      parameters:
+        - { $ref: '#/components/parameters/OrgIdQuery' }
+        - { $ref: '#/components/parameters/ResourceQuery' }
+        - { $ref: '#/components/parameters/ActionQuery' }
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Access check result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  allowed: { type: boolean }
+                  permissions:
+                    type: array
+                    items: { type: string }
+        '403': { $ref: '#/components/responses/Error' }
+  /rbac.my-permissions:
+    get:
+      tags: [rbac]
+      summary: Permission keys the caller holds in an org
+      parameters: [{ $ref: '#/components/parameters/OrgIdQuery' }]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Caller permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  keys:
+                    type: array
+                    items: { type: string }
+        '403': { $ref: '#/components/responses/Error' }
+responses:
+  Error:
+    description: API error
+    content:
+      application/json:
+        schema: { $ref: '#/components/schemas/ApiError' }

@@ -12,8 +12,9 @@
  *   size       Report the size of dist/index.html (raw + gzip)
  *   clean      Remove dist/
  *   env        Create .env from .env.example if missing
+ *   test       Run Vitest unit tests
  *   tasks      Print open items from TASKS.md
- *   pipeline   Run the full local pipeline: doctor → typecheck → build → size
+ *   pipeline   Run the full local pipeline: doctor → typecheck → test → build → size
  *   help       Show this help
  */
 import { execSync, spawn } from 'node:child_process';
@@ -86,6 +87,7 @@ const commands = {
   doctor,
   size,
   tasks,
+  test: () => run('npx vitest run'),
   build: () => {
     run('npx tsc --noEmit');
     run('npm run build');
@@ -107,6 +109,8 @@ const commands = {
     doctor();
     console.log(c.b('\n▶ typecheck'));
     run('npx tsc --noEmit');
+    console.log(c.b('\n▶ test'));
+    run('npx vitest run');
     console.log(c.b('\n▶ build'));
     run('npm run build');
     console.log(c.b('\n▶ size'));
