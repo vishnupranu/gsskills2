@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { siApple, siGoogle } from 'simple-icons';
 import { useApp } from '../../state/store';
+import { useAuth } from '../../contexts/AuthContext';
 import type { Role } from '../../types';
 import { BRAND } from '../../config/brand';
 import { cn } from '../../lib/utils';
@@ -40,7 +41,8 @@ function Field({
 }
 
 function AuthContent() {
-  const { signIn, setAuthOpen } = useApp();
+  const { signIn, setAuthOpen, toast } = useApp();
+  const auth = useAuth();
   const [mode, setMode] = useState<'signin' | 'signup'>('signup');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -57,7 +59,28 @@ function AuthContent() {
     setErrors(next);
     if (Object.keys(next).length) return;
     const fallback = email.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-    signIn({ name: mode === 'signup' ? name.trim() : fallback, email: email.trim(), role, provider: 'email' });
+    const createAccount = () => {
+      signIn({ name: mode === 'signup' ? name.trim() : fallback, email: email.trim(), role, provider: 'email' });
+      setAuthOpen(false);
+    };
+    (async () => {
+      try {
+        if (mode === 'signup') {
+          await auth.signUp({ email: email.trim(), password, fullName: name.trim() });
+        } else {
+          await auth.signIn({ email: email.trim(), password });
+        }
+        createAccount();
+      } catch (err) {
+        if (auth.configured) {
+          setErrors({ _form: err instanceof Error ? err.message : 'Authentication failed' });
+          return;
+        }
+        // No backend configured: keep the existing local demo account.
+        createAccount();
+        toast('Demo mode — VITE_API_BASE_URL is not configured, account stored on this device only.');
+      }
+    })();
   };
 
   const social = (provider: 'google' | 'apple') =>
@@ -99,6 +122,12 @@ function AuthContent() {
         or with email
         <span className="h-px flex-1 bg-line" />
       </div>
+
+      {errors._form && (
+        <div className="mb-3 rounded-xl p-2.5 bg-danger/10 border border-danger/20">
+          <span className="text-[11px] font-medium text-danger">{errors._form}</span>
+        </div>
+      )}
 
       <div className="relative mb-4 grid grid-cols-2 rounded-xl bg-subtle p-1">
         {(['signup', 'signin'] as const).map((m) => (

@@ -188,3 +188,53 @@ export interface ToastItem {
   icon?: IconName;
   tone?: 'default' | 'success' | 'accent';
 }
+
+/* ---------------------------------------------------------------- multi-tenant foundation (Milestone 1) */
+
+export interface Org {
+  orgId: string;
+  name: string;
+  slug: string;
+  plan: string;
+  status: string;
+  ownerId: string | null;
+  createdAt: string;
+}
+
+export interface Membership {
+  userId: string;
+  email: string;
+  fullName: string;
+  role: string;
+  status: 'active' | 'invited' | 'left' | 'removed';
+  invitedAt: string | null;
+  joinedAt: string | null;
+}
+
+export interface OrgRole {
+  id: string;
+  key: string;
+  name: string;
+  description: string | null;
+  builtin: boolean;
+  permissionKeys: string[];
+}
+
+export interface Permission {
+  key: string;
+  resource: string;
+  action: string;
+  description: string;
+}
+
+export interface Session {
+  token: string;
+  userId: string;
+  email: string;
+  expiresAt: string;
+}
+
+export interface TenantContext {
+  orgId: string | null;
+  userId: string;
+}

@@ -2,6 +2,18 @@
 
 Status legend: `[x]` done · `[~]` in progress · `[ ]` pending. Run `node scripts/gs.mjs tasks` to list open items.
 
+## 🏁 Milestone 1 — Multi-tenant foundation (done)
+
+- [x] Repository architecture: `encore/` backend, `contract/`, PostgreSQL migrations, frontend API client + contexts + RBAC guards
+- [x] Encore.ts services: auth, orgs, members, rbac (type-checked against `encore.dev`)
+- [x] PostgreSQL migrations 001–004: tenants, users, sessions, memberships, roles, permissions, grants, seed data
+- [x] Authentication: scrypt password hashing, bearer sessions, sign-up/sign-in/sign-out/me
+- [x] Tenant isolation: service-layer org boundary enforcement; RLS enabled on all tables
+- [x] RBAC: roles, permissions, role inheritance, wildcard grants, org-scoped resolution
+- [x] Frontend: typed API client, AuthContext, OrgContext, `Can` / `RequirePermission` guards
+- [x] Tests: 24 Vitest tests (RBAC, auth, tenant isolation, API client) — all passing
+- [x] API contract: `contract/openapi.yaml` + `docs/API_CONTRACTS.md`
+
 ## ✅ Done
 
 - [x] Locked app shell (fixed top bar, left rail, right rail, bottom tabs; only the centre scrolls)
