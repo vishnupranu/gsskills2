@@ -65,7 +65,7 @@ DECLARE
   demo_user UUID;
 BEGIN
   INSERT INTO tenants (name, slug, plan, status)
-  VALUES ('GS Academy', 'gs-academy', 'free', 'active')
+  VALUES ('GUIDESOFT IT & AI TRAININGS', 'guidesoft-it-ai-trainings', 'free', 'active')
   ON CONFLICT (slug) DO NOTHING
   RETURNING id INTO demo_org;
 

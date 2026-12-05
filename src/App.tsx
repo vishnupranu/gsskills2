@@ -9,6 +9,7 @@ import { CertificatesView } from './views/CertificatesView';
 import { ShareHubView } from './views/ShareHubView';
 import { ProfileView } from './views/ProfileView';
 import { DesignSystemView } from './views/DesignSystemView';
+import { LandingView } from './views/LandingView';
 import { AuthProvider } from './contexts/AuthContext';
 import { OrgProvider } from './contexts/OrgContext';
 
@@ -49,11 +50,12 @@ function Shell() {
 }
 
 export default function App() {
+  const { account } = useApp();
   return (
     <AppProvider>
       <AuthProvider>
         <OrgProvider>
-          <Shell />
+          {account ? <Shell /> : <LandingView />}
         </OrgProvider>
       </AuthProvider>
     </AppProvider>

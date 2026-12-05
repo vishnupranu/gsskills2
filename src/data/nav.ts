@@ -1,10 +1,14 @@
 import type { IconName } from '../types';
 
+export type Role = 'learner' | 'instructor' | 'admin';
+
 export interface NavItem {
-  id: 'discover' | 'learning' | 'live' | 'saved' | 'certificates' | 'share' | 'design' | 'profile';
+  id: 'discover' | 'learning' | 'live' | 'saved' | 'certificates' | 'share' | 'design' | 'profile' | 'admin';
   label: string;
   short: string;
   icon: IconName;
+  /** Minimum role required to see this item. */
+  role?: Role;
 }
 
 /** Left rail (web / tablet) */
@@ -16,6 +20,8 @@ export const RAIL_NAV: NavItem[] = [
   { id: 'certificates', label: 'Certificates', short: 'Certs', icon: 'workspace_premium' },
   { id: 'share', label: 'Share hub', short: 'Share', icon: 'share' },
   { id: 'design', label: 'Design system', short: 'Design', icon: 'palette' },
+  { id: 'profile', label: 'Profile', short: 'Me', icon: 'person' },
+  { id: 'admin', label: 'Admin console', short: 'Admin', icon: 'settings', role: 'admin' },
 ];
 
 /** Bottom tab bar (mobile). `share` is rendered as the raised action button. */

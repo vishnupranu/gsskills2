@@ -7,13 +7,14 @@ import { Icon } from '../icons';
 import { Button, spring } from '../ui';
 import { cn } from '../../lib/utils';
 
+
 const TYPE_COUNT: Record<string, number> = COURSES.reduce<Record<string, number>>((acc, c) => {
   acc[c.type] = (acc[c.type] ?? 0) + 1;
   return acc;
 }, {});
 
 export function LeftRail() {
-  const { view, navigate, typeFilter, selectType, saved, enrolled, certificates } = useApp();
+  const { view, navigate, typeFilter, selectType, saved, enrolled, certificates, account } = useApp();
   const badges: Record<string, number | undefined> = {
     learning: Object.values(enrolled).filter((e) => e.progress < 100).length || undefined,
     saved: saved.length || undefined,
@@ -29,6 +30,9 @@ export function LeftRail() {
         <nav className="flex flex-col gap-1">
           {RAIL_NAV.map((item) => {
             const active = view === item.id;
+            const showItem = !item.role || item.role === account?.role;
+            if (!showItem) return null;
+  
             return (
               <button
                 key={item.id}
