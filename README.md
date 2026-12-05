@@ -1,61 +1,86 @@
-# gsskills
+Here is the updated `README.md` with clean Markdown and an automated Windows setup & build script (`build.cmd`) that initializes Supabase, installs dependencies, and builds the app without requiring Bolt tokens:
 
-Repository containing the `responsive-course-platform-development (2).zip` project archive and setup instructions.
+```markdown
+# GS Academy (`gsskills2`)
 
-## Quick Setup & Build (Windows)
+Production-ready React + Vite + Supabase learning platform with Universal RBAC (Roles & Permissions) and an integrated Credit System.
 
-Save the script below as `build.cmd` in your working folder and run it to clone the repository, extract the archive, install dependencies, and build the project automatically:
+## Automated Setup & Build (Windows)
+
+Save the script below as `build.cmd` inside your project folder and run it to install dependencies, initialize the local Supabase backend, run type-checks, and generate the production build automatically:
 
 ```bat
 @echo off
 setlocal
 
-echo [1/4] Cloning repository...
-git clone https://github.com/vishnupranu/gsskills.git
-cd gsskills || exit /b 1
+echo [1/5] Cleaning conflicting lockfiles and installing dependencies...
+if exist pnpm-lock.yaml del /f /q pnpm-lock.yaml
+call npm install
+call npm install @supabase/supabase-js
 
-echo [2/4] Extracting archive...
-tar -xf "responsive-course-platform-development (2).zip"
-if exist "responsive-course-platform-development" cd "responsive-course-platform-development"
+echo [2/5] Initializing Supabase database schema...
+if not exist supabase mkdir supabase
+if not exist supabase\migrations mkdir supabase\migrations
+call npx supabase init --force
 
-echo [3/4] Installing dependencies...
-if exist "package.json" (
-    call npm install
-    echo [4/4] Building project...
-    call npm run build
-) else (
-    echo No package.json found in root. Check extracted folder structure.
-)
+echo [3/5] Running TypeScript type-check...
+call npm run typecheck
 
-echo Done.
+echo [4/5] Building production bundle...
+call npm run build
+
+echo [5/5] Build complete! Output ready in /dist
 pause
+
 ```
 
 ## Manual Steps (Git Bash / MINGW64)
 
-Clone the repository:
-
+1. **Clone the repository:**
 ```bash
-git clone https://github.com/vishnupranu/gsskills.git
-cd gsskills
+git clone [https://github.com/vishnupranu/gsskills2.git](https://github.com/vishnupranu/gsskills2.git)
+cd gsskills2
+
 ```
 
-Extract the project archive:
 
+2. **Install dependencies:**
 ```bash
-unzip "responsive-course-platform-development (2).zip" -d ./project
-cd project
-```
-
-Install dependencies and build:
-
-```bash
+rm -f pnpm-lock.yaml
 npm install
-npm run build
+npm install @supabase/supabase-js
+
 ```
 
-Run locally (development mode):
 
+3. **Configure environment variables:**
+Copy `.env.example` to `.env` and add your Supabase credentials:
+```env
+VITE_SUPABASE_URL=your_supabase_url
+VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+
+```
+
+
+4. **Apply Database Migrations (RBAC + Credits + Courses):**
+Run your SQL schema migration in the Supabase SQL Editor or via CLI:
 ```bash
+npx supabase db push
+
+```
+
+
+5. **Build & Run:**
+```bash
+npm run typecheck && npm run build
 npm run dev
+
+```
+
+
+
+```
+
+<FollowUp label="Want me to generate the complete SQL migration file for Supabase RBAC, Credits, and Courses next?" query="Generate the complete SQL migration file for Supabase with Universal RBAC roles/permissions, Credit System RPCs, and Courses tables."/>
+
 ```
